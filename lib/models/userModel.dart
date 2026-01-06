@@ -1,5 +1,5 @@
 class UserModel{
-  static const tableName = "UserTable";
+  static const tableName1 = "UserTable";
   static const String id ='id';
   static const String name = "name";
   static const String email = "Email";
