@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:gym_tracker/Screens/Workoutadding.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -13,8 +15,37 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: (){} ,child: Icon(Icons.add  , color: Colors.white,), shape: CircleBorder(), backgroundColor: Colors.black, ),
+      floatingActionButton: FloatingActionButton(onPressed: (){
+        Navigator.push(context, CupertinoPageRoute(builder: (context) => Workoutadding()));
 
+      } ,child: Icon(Icons.add  , color: Colors.white,), shape: CircleBorder(), backgroundColor: Colors.black, ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        backgroundColor: Colors.black,
+        elevation: 2,
+        selectedItemColor: Colors.red,
+        unselectedItemColor: Colors.white,
+        type: BottomNavigationBarType.fixed,
+        onTap: (index) {
+          setState(() {
+            _currentIndex = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home, size: 30),
+            label: "Home",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.monitor_heart_outlined, size: 30),
+            label: "Activity",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline, size: 30),
+            label: "Profile",
+          ),
+        ],
+      ),
 
 
 
@@ -215,6 +246,8 @@ class _HomeState extends State<Home> {
                   );
                 },
               ),
+
+          SizedBox(height: 20,),
 
           Card(
             color: const Color(0xFF1e2228),

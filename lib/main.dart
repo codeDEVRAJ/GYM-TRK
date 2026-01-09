@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_tracker/Screens/Home.dart';
+import 'package:gym_tracker/Screens/Workoutadding.dart';
 import 'package:gym_tracker/Screens/splashScreen.dart';
 
 void main() {
