@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_tracker/Screens/Workoutadding.dart';
+import 'package:gym_tracker/Screens/activityPage.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -10,7 +11,6 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -19,34 +19,6 @@ class _HomeState extends State<Home> {
         Navigator.push(context, CupertinoPageRoute(builder: (context) => Workoutadding()));
 
       } ,child: Icon(Icons.add  , color: Colors.white,), shape: CircleBorder(), backgroundColor: Colors.black, ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        backgroundColor: Colors.black,
-        elevation: 2,
-        selectedItemColor: Colors.red,
-        unselectedItemColor: Colors.white,
-        type: BottomNavigationBarType.fixed,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home, size: 30),
-            label: "Home",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.monitor_heart_outlined, size: 30),
-            label: "Activity",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline, size: 30),
-            label: "Profile",
-          ),
-        ],
-      ),
-
 
 
       backgroundColor: const Color(0xFF171a1f),
