@@ -1,7 +1,12 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:gym_tracker/Screens/Home.dart';
 import 'package:gym_tracker/Screens/SignUp.dart';
+import 'package:gym_tracker/Screens/mainLayout.dart';
 import 'package:gym_tracker/Widgets/fieldLogin.dart';
+import 'package:gym_tracker/models/userModel.dart';
+import 'package:gym_tracker/services/LocalData.dart';
+import 'package:gym_tracker/services/database.dart';
 class Loginpage extends StatefulWidget {
   const Loginpage({super.key});
 
@@ -51,7 +56,30 @@ class _LoginpageState extends State<Loginpage> {
                       height: MediaQuery.of(context).size.height/16,
                       width: MediaQuery.of(context).size.width,
                       child: ElevatedButton(
-                          onPressed: (){},
+                          onPressed: () async{
+                            try{
+
+                              if(emailController.text.trim().isEmpty || passwordController.text.trim().isEmpty){
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Please enter All the fields")));
+
+                              }else{
+
+                                final user = await WorkoutDatabase.instance.LoginUser(emailController.text.trim(), passwordController.text.trim());
+                                if(user == null){
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Invalid email or password")));
+                                  return;
+                                }
+                                await LocalDatabase.setLocalUID(user!.id!);
+                                await LocalDatabase.setLoggedIn(true);
+                                Navigator.pushReplacement(context, CupertinoPageRoute(builder: (context) => Mainlayout()));
+
+                              }
+                            }catch(e){
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                            }
+
+
+                          },
                           style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red.shade600,
                         shape: RoundedRectangleBorder(

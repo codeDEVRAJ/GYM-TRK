@@ -5,9 +5,11 @@ import 'package:gym_tracker/Screens/activityPage.dart';
 import 'package:gym_tracker/Screens/mainLayout.dart';
 import 'package:gym_tracker/Screens/splashScreen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -21,7 +23,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: Mainlayout(),
+      home: Splashscreen(),
     );
   }
 }

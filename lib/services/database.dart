@@ -1,6 +1,3 @@
-import 'dart:ffi';
-
-import 'package:intl/intl.dart';
 import 'package:gym_tracker/models/WotkoutModel.dart';
 import 'package:gym_tracker/models/userModel.dart';
 import 'package:sqflite/sqflite.dart';
@@ -16,7 +13,10 @@ class WorkoutDatabase{
     return await openDatabase(
         path,
         version: 1,
-        onCreate: _createDB
+        onCreate: _createDB,
+      onConfigure: (db) async{
+         await db.execute('PRAGMA foreign_keys = ON');
+      }
         );
   }
   Future<Database?> get database async{
@@ -25,7 +25,7 @@ class WorkoutDatabase{
     return _database;
   }
   Future _createDB(Database db , int version) async{
-    final idType = "INTEGER PRIMARY KEY";
+    final idType = "INTEGER PRIMARY KEY AUTOINCREMENT";
     final textType = "TEXT NOT NULL";
     final intType = "INTEGER NOT NULL";
     await db.execute('''
@@ -33,7 +33,10 @@ class WorkoutDatabase{
     ${UserModel.id} $idType, 
     ${UserModel.name} $textType,
     ${UserModel.email} $textType,
-    ${UserModel.password} $textType
+    ${UserModel.password} $textType , 
+    ${UserModel.age} $intType , 
+    ${UserModel.height} $intType, 
+    ${UserModel.weight} $intType
     )
     ''');
 
@@ -49,7 +52,7 @@ class WorkoutDatabase{
     ${WorkoutModel.protein} ${textType},
     ${WorkoutModel.isSatisfied} ${textType},
     
-    FOREIGN KEY ${WorkoutModel.userId} REFERENCES ${UserModel.tableName1}(${UserModel.id})
+    FOREIGN KEY (${WorkoutModel.userId}) REFERENCES ${UserModel.tableName1}(${UserModel.id})
     )
     
     ''');
@@ -59,11 +62,25 @@ Future<User> InserUser(User user) async{
     final id = await db!.insert(UserModel.tableName1, user.toJson());
     return user.copyWith(id: id);
 }
-Future<User?> SignUpUser(String name ,String email ,String password) async{
-    final db = await instance.database;
-    final newUser = User(email: email, name: name, password: password);
+  Future<User?> SignUpUser(
+      String name,
+      String email,
+      String password,
+      int age,
+      int height,
+      int weight,
+      ) async {
+    final newUser = User(
+      email: email,
+      name: name,
+      password: password,
+      age: age,
+      height: height,
+      weight: weight,
+    );
     return await InserUser(newUser);
-}
+  }
+
 Future<User?> LoginUser(String email , String password) async{
     final db = await instance.database;
     final result = await db!.query(UserModel.tableName1 , where : "${UserModel.email} = ? AND ${UserModel.password} = ?" , whereArgs: [email , password]);
@@ -86,6 +103,7 @@ Future<User?> getUserId(int id) async{
     }
     return null;
 }
+
 
 
 Future<workoutM> insertWorkout(workoutM workM) async{
