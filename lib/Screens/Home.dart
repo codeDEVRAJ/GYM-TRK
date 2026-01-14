@@ -1,7 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_tracker/Screens/Workoutadding.dart';
-import 'package:gym_tracker/Screens/activityPage.dart';
+import 'package:gym_tracker/models/WotkoutModel.dart';
+import 'package:gym_tracker/services/LocalData.dart';
+import 'package:gym_tracker/services/database.dart';
+import 'package:intl/intl.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -11,16 +14,55 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  String dateOnly = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+  // Helper: Calculate totals from list
+  int _workoutCount(List<workoutM> workouts) => workouts.length;
+
+  double _totalProtein(List<workoutM> workouts) {
+    return workouts.fold<double>(
+      0.0,
+          (sum, w) => sum + (double.tryParse(w.protein ?? '0') ?? 0),
+    );
+  }
+
+  double _totalCalories(List<workoutM> workouts) {
+    return workouts.fold<double>(
+      0.0,
+          (sum, w) => sum + (double.tryParse(w.calories ?? '0') ?? 0),
+    );
+  }
+
+  Future<List<workoutM>> getTodayWorkout() async {
+    final userId = await LocalDatabase.getLocalUID();
+    if (userId == null) return [];
+
+    // Use consistent dateOnly field
+    return await WorkoutDatabase.instance.getTodaysWorkout(userId, dateOnly);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final monthName = DateFormat("MMMM").format(now);
+    final dayName = DateFormat('EEEE').format(now);
+    final todayStr = "$dayName, $monthName ${now.day}, ${now.year}";
+
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: (){
-        Navigator.push(context, CupertinoPageRoute(builder: (context) => Workoutadding()));
-
-      } ,child: Icon(Icons.add  , color: Colors.white,), shape: CircleBorder(), backgroundColor: Colors.black, ),
-
-
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.black,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.add, color: Colors.white),
+        onPressed: () {
+          Navigator.push(
+            context,
+            CupertinoPageRoute(builder: (_) => const Workoutadding()),
+          ).then((_) {
+            // Refresh data when returning from add screen
+            setState(() {});
+          });
+        },
+      ),
       backgroundColor: const Color(0xFF171a1f),
       body: SafeArea(
         child: Padding(
@@ -29,89 +71,85 @@ class _HomeState extends State<Home> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 20),
-
               const Text(
                 "Welcome back,",
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 40,
-                    fontWeight: FontWeight.bold),
+                style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.bold),
               ),
               const Text(
                 "Devraj!",
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 45,
-                    fontWeight: FontWeight.bold),
+                style: TextStyle(color: Colors.white, fontSize: 45, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 5),
-              const Text(
-                "Wednesday , January 7, 2026",
-                style: TextStyle(
-                    color: Color(0xFFc0c3c8),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500),
+              Text(
+                todayStr,
+                style: const TextStyle(color: Color(0xFFc0c3c8), fontSize: 20, fontWeight: FontWeight.w500),
               ),
+              const SizedBox(height: 24),
 
-              const SizedBox(height: 20),
+              // ── Dashboard ───────────────────────────────────────────────────────
+              SizedBox(
+                height: 220,
+                child: FutureBuilder<List<workoutM>>(
+                  future: getTodayWorkout(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator(color: Colors.white));
+                    }
+                    if (snapshot.hasError) {
+                      return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.red)));
+                    }
 
-              /// DASHBOARD SECTION
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final double height = 220; // fixed dashboard height
+                    final workouts = snapshot.data ?? [];
 
-                  return SizedBox(
-                    height: height,
-                    child: Row(
+                    if (workouts.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          "No workout logged today",
+                          style: TextStyle(color: Colors.white70, fontSize: 18),
+                        ),
+                      );
+                    }
+
+                    // Real values
+                    final count = _workoutCount(workouts);
+                    final protein = _totalProtein(workouts);
+                    final calories = _totalCalories(workouts);
+
+                    return Row(
                       children: [
-                        /// LEFT BIG CARD
+                        // Left card - Today's Workout
                         Expanded(
                           flex: 2,
                           child: Card(
                             color: const Color(0xFF323743),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
+                                children: [
                                   Row(
-                                    children: [
+                                    children: const [
                                       Text(
                                         "Today's",
-                                        style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w500),
+                                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w500),
                                       ),
                                       SizedBox(width: 10),
-                                      Icon(Icons.fitness_center_outlined,
-                                          color: Colors.white, size: 32),
+                                      Icon(Icons.fitness_center_outlined, color: Colors.white, size: 32),
                                     ],
                                   ),
-                                  Text(
+                                  const Text(
                                     "Workout",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w500),
+                                    style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w500),
                                   ),
-                                  Spacer(),
+                                  const Spacer(),
                                   Text(
-                                    "Chest",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 30,
-                                        fontWeight: FontWeight.bold),
+                                    count == 1 ? (workouts.first.bodyPart ?? "Workout") : "$count Workouts",
+                                    style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.bold),
                                   ),
-                                  Text(
+                                  const Text(
                                     "Trained",
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 30,
-                                        fontWeight: FontWeight.bold),
+                                    style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
@@ -121,89 +159,44 @@ class _HomeState extends State<Home> {
 
                         const SizedBox(width: 12),
 
-                        /// RIGHT STACKED CARDS
+                        // Right cards - Protein & Calories
                         Expanded(
                           flex: 1,
                           child: Column(
                             children: [
-                              /// Protein
                               Expanded(
                                 child: Card(
                                   color: const Color(0xFF323743),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   child: Center(
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: const [
-                                        Row(
-                                          mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              "Protein",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 18),
-                                            ),
-                                            SizedBox(width: 6),
-                                            Icon(Icons.local_dining,
-                                                color: Colors.white, size: 22),
-                                          ],
-                                        ),
-                                        SizedBox(height: 8),
+                                      children: [
+                                        const Text("Protein", style: TextStyle(color: Colors.white, fontSize: 18)),
+                                        const SizedBox(height: 8),
                                         Text(
-                                          "142 gm",
-                                          style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.bold),
+                                          "${protein.toStringAsFixed(0)} gm",
+                                          style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
                                         ),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-
                               const SizedBox(height: 10),
-
-                              /// Calories
                               Expanded(
                                 child: Card(
                                   color: const Color(0xFF323743),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   child: Center(
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: const [
-                                        Row(
-                                          mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                          children: [
-                                            Text(
-                                              "Calories",
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 18),
-                                            ),
-                                            SizedBox(width: 6),
-                                            Icon(
-                                                Icons
-                                                    .local_fire_department_outlined,
-                                                color: Colors.white,
-                                                size: 22),
-                                          ],
-                                        ),
-                                        SizedBox(height: 8),
+                                      children: [
+                                        const Text("Calories", style: TextStyle(color: Colors.white, fontSize: 18)),
+                                        const SizedBox(height: 8),
                                         Text(
-                                          "2450 kcal",
-                                          style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.bold),
+                                          "${calories.toStringAsFixed(0)} kcal",
+                                          style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold),
                                         ),
                                       ],
                                     ),
@@ -214,54 +207,43 @@ class _HomeState extends State<Home> {
                           ),
                         ),
                       ],
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
 
-          SizedBox(height: 20,),
+              const SizedBox(height: 24),
 
-          Card(
-            color: const Color(0xFF1e2228),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Last 7 Days Activity",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+              // Last 7 Days Activity (still static – we can make it dynamic later)
+              Card(
+                color: const Color(0xFF1e2228),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Last 7 Days Activity",
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 140,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: List.generate(7, (index) {
+                            final days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+                            // You can make 'active' dynamic later based on DB
+                            return activityBar(height: 100, day: days[index], active: index % 2 == 0);
+                          }),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-
-                  SizedBox(
-                    height: 140,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        activityBar(height: 100, day: "Mon", active: true),
-                        activityBar(height: 100, day: "Tue", active: false),
-                        activityBar(height: 100, day: "Wed", active: true),
-                        activityBar(height: 100, day: "Thu", active: true),
-                        activityBar(height: 100, day: "Fri", active: false),
-                        activityBar(height: 100, day: "Sat", active: true),
-                        activityBar(height: 100, day: "Sun", active: false),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          )
-
             ],
           ),
         ),
@@ -270,31 +252,26 @@ class _HomeState extends State<Home> {
   }
 
   Widget activityBar({
-    required double height ,
+    required double height,
     required String day,
-    required bool active
-  }){
+    required bool active,
+  }) {
     return Column(
       children: [
         Container(
           width: 8,
           height: height,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6) ,
-            color: active ? Colors.redAccent :  const Color(0xFF3a3f4b),
+            borderRadius: BorderRadius.circular(6),
+            color: active ? Colors.redAccent : const Color(0xFF3a3f4b),
           ),
-
         ),
-        const SizedBox(height: 6,),
-        Text(day ,
-        style: TextStyle(
-          color: Colors.white70 ,
-          fontSize: 12
+        const SizedBox(height: 6),
+        Text(
+          day,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
-        )
       ],
     );
-
-}
-
+  }
 }

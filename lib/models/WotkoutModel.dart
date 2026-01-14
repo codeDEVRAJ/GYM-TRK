@@ -60,7 +60,7 @@ factory workoutM.fromJson(Map<String , dynamic> json) {
       createdAt: json[WorkoutModel.createdAt],
       bodyPart: json[WorkoutModel.bodyPart],
       calories: json[WorkoutModel.calories],
-      isSatisfied: json[WorkoutModel.isSatisfied],
+      isSatisfied: (json['is_satisfied'] as int?) == 1 || json['is_satisfied'] == true,
       protein: json[WorkoutModel.protein]
   );
 }
@@ -70,7 +70,7 @@ Map<String , dynamic> toJson() {
     WorkoutModel.id :id,
     WorkoutModel.userId : userId,
     WorkoutModel.protein : protein ,
-    WorkoutModel.isSatisfied : isSatisfied,
+    WorkoutModel.isSatisfied : isSatisfied ? 1 : 0,
     WorkoutModel.calories : calories ,
     WorkoutModel.bodyPart : bodyPart ,
     WorkoutModel.createdAt : createdAt ,

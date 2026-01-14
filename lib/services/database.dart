@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:gym_tracker/models/WotkoutModel.dart';
 import 'package:gym_tracker/models/userModel.dart';
 import 'package:sqflite/sqflite.dart';
@@ -111,7 +113,12 @@ Future<workoutM> insertWorkout(workoutM workM) async{
     final id = await db!.insert(WorkoutModel.tableName2, workM.toJson());
     return workM.copyWith(id: id);
 }
-
+Future<List<workoutM>> getTodaysWorkout(int userID  , String date) async{
+    final db = await instance.database;
+    final result = await db!.query(WorkoutModel.tableName2 , where: "${WorkoutModel.userId} = ? AND ${WorkoutModel.date} =?" , whereArgs: [userID , date] , orderBy: '${WorkoutModel.createdAt} ASC');
+    return result.map((json) => workoutM.fromJson(json)).toList();
+    
+}
 Future<bool> hasWorkoutForDate(int userId , String date) async{
     final db = await instance.database;
     final result = await db!.query(WorkoutModel.tableName2 ,

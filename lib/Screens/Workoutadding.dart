@@ -1,6 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_tracker/Screens/Home.dart';
+import 'package:gym_tracker/models/WotkoutModel.dart';
+import 'package:gym_tracker/services/LocalData.dart';
+import 'package:gym_tracker/services/database.dart';
+import 'package:intl/intl.dart';
 
 class Workoutadding extends StatefulWidget {
   const Workoutadding({super.key});
@@ -10,7 +14,28 @@ class Workoutadding extends StatefulWidget {
 }
 
 class _WorkoutaddingState extends State<Workoutadding> {
+
+
+  Future<bool> hasWorkoutTOday() async{
+    final uid = await LocalDatabase.getLocalUID();
+    if(uid == null) {
+      return false;
+    }
+    return await WorkoutDatabase.instance.hasWorkoutForDate(uid, dateOnly);
+  }
+
+
+
   DateTime now = DateTime.now();
+  String dateOnly = DateFormat('yyyy-MM-dd').format(DateTime.now());
+  TextEditingController proteinController = TextEditingController();
+  TextEditingController calorieController = TextEditingController();
+  @override
+  void dispose() {
+    proteinController.dispose();
+    calorieController.dispose();
+    super.dispose();
+  }
 
   final List<String> workouts = [
     "Chest",
@@ -22,11 +47,25 @@ class _WorkoutaddingState extends State<Workoutadding> {
     "Cardio",
   ];
   List<bool> selected = [];
+  int selectedIndex =0;
+  bool isSelectedany = false;
+  bool alreadyDataUploaded = false;
+
+  Future<void> checkForAlredyAddedData() async{
+    final upload = await hasWorkoutTOday();
+    if (!mounted) return;               // ← safety: widget may be disposed
+
+    setState(() {
+      alreadyDataUploaded = upload;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     selected = List<bool>.filled(workouts.length, false);
+    checkForAlredyAddedData();
+
   }
 
 
@@ -42,7 +81,7 @@ class _WorkoutaddingState extends State<Workoutadding> {
           icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
         ),
         title: Text(
-          "${now.year}-${now.day}-${now.month}",
+          "${dateOnly}",
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -80,7 +119,12 @@ class _WorkoutaddingState extends State<Workoutadding> {
                   return InkWell(
                     onTap: () {
                       setState(() {
-                        selected[index] = !selected[index];
+                        for(int i =0 ; i <selected.length ; i++){
+                          selected[i] = false;
+                        }
+                        selected[index] = true;
+                        selectedIndex = index;
+                        isSelectedany = true;
                       });
                     },
                     child: workOutCard(
@@ -101,6 +145,8 @@ class _WorkoutaddingState extends State<Workoutadding> {
                 Text("Protein Intake" , style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.bold),)  ,
                 SizedBox(height: 20,),
                 TextField(
+                  keyboardType: TextInputType.number,
+                  controller: proteinController,
                   style: TextStyle(color: Colors.white , fontSize: 24 , fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
                     hintStyle: TextStyle(color: Colors.white70 , fontWeight: FontWeight.w600 , fontSize: 22) ,
@@ -126,6 +172,8 @@ class _WorkoutaddingState extends State<Workoutadding> {
                 Text("Calories Intake" , style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.bold),)  ,
                 SizedBox(height: 20,),
                 TextField(
+                  keyboardType: TextInputType.number,
+                  controller: calorieController,
                   style: TextStyle(color: Colors.white , fontSize: 24 , fontWeight: FontWeight.bold),
                   decoration: InputDecoration(
                       hintStyle: TextStyle(color: Colors.white70 , fontWeight: FontWeight.w600 , fontSize: 22) ,
@@ -155,7 +203,32 @@ class _WorkoutaddingState extends State<Workoutadding> {
             SizedBox(
               height: MediaQuery.of(context).size.height/20,
               width: MediaQuery.of(context).size.width,
-              child: ElevatedButton(onPressed: (){},
+              child: ElevatedButton(onPressed: ()async{
+                String protein = proteinController.text.trim();
+                String calorie = calorieController.text.trim();
+                if(alreadyDataUploaded){
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Already added data for today")));
+                }else {
+                  if (!isSelectedany || protein.isEmpty || calorie.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text("Please Fill all the fields")));
+                    return;
+                  } else {
+                    int? userId = await LocalDatabase.getLocalUID();
+                    await WorkoutDatabase.instance.insertWorkout(workoutM(
+                        userId: userId!,
+                        date: dateOnly,
+                        createdAt: now.toIso8601String(),
+                        bodyPart: workouts[selectedIndex],
+                        calories: calorie,
+                        isSatisfied: true,
+                        protein: protein));
+
+                    Navigator.pop(context);
+                  }
+                }
+
+              },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red.shade800 ,
                     elevation: 2,
