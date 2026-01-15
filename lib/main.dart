@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gym_tracker/Screens/Home.dart';
-import 'package:gym_tracker/Screens/Workoutadding.dart';
-import 'package:gym_tracker/Screens/activityPage.dart';
-import 'package:gym_tracker/Screens/mainLayout.dart';
 import 'package:gym_tracker/Screens/splashScreen.dart';
 
 void main() async {
@@ -18,7 +14,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Progressum',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
