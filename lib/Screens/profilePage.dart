@@ -57,9 +57,8 @@ class _ProfilepageState extends State<Profilepage> {
                 children: [
                   const CircleAvatar(
                     radius: 60,
-                    backgroundImage: NetworkImage(
-                      "https://tse2.mm.bing.net/th/id/OIP.PZsMLTIgXaEsdCA0VjTo7gHaLH?rs=1&pid=ImgDetMain&o=7&rm=3",
-                    ),
+                  child:  Icon(Icons.person , size: 60,color: Colors.black,),
+                    backgroundColor: Colors.white,
                   ),
                   const SizedBox(height: 20),
                   Text(

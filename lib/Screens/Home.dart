@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:gym_tracker/Screens/Workoutadding.dart';
 import 'package:gym_tracker/models/WotkoutModel.dart';
+import 'package:gym_tracker/models/userModel.dart';
 import 'package:gym_tracker/services/LocalData.dart';
 import 'package:gym_tracker/services/database.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +17,14 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   String dateOnly = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
+
+  late Future<User?> _userFuture;
+
+  Future<User?> _loadFuture() async{
+    final id = await LocalDatabase.getLocalUID();
+    if(id == null) return null;
+    return await WorkoutDatabase.instance.getUserId(id);
+  }
   // Helper: Calculate totals from list
   int _workoutCount(List<workoutM> workouts) => workouts.length;
 
@@ -40,7 +49,12 @@ class _HomeState extends State<Home> {
     // Use consistent dateOnly field
     return await WorkoutDatabase.instance.getTodaysWorkout(userId, dateOnly);
   }
-
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    _userFuture = _loadFuture();
+  }
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -71,20 +85,48 @@ class _HomeState extends State<Home> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 20),
-              const Text(
-                "Welcome back,",
-                style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.bold),
-              ),
-              const Text(
-                "Devraj!",
-                style: TextStyle(color: Colors.white, fontSize: 45, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                todayStr,
-                style: const TextStyle(color: Color(0xFFc0c3c8), fontSize: 20, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 24),
+
+              FutureBuilder(future: _userFuture,
+                  builder: (context , snapshot){
+                    if(snapshot.connectionState == ConnectionState.waiting){
+                      return const CircularProgressIndicator(color: Colors.white,);
+                    }
+                    if(!snapshot.hasData || snapshot.data == null){
+                      return const Text("User Not Found" , style: TextStyle(color: Colors.white),);
+                    }
+                    final user = snapshot.data!;
+                    return
+                      Container(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Welcome back,",
+                              style: TextStyle(color: Colors.white,
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.bold),
+                            ),
+
+                            Text(
+                              user.name,
+                              style: TextStyle(color: Colors.white,
+                                  fontSize: 45,
+                                  fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              todayStr,
+                              style: const TextStyle(color: Color(0xFFc0c3c8),
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+
+                      );
+                  }),
+               const SizedBox(height: 24),
 
               // ── Dashboard ───────────────────────────────────────────────────────
               SizedBox(
